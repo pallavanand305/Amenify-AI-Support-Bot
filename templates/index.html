@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amenify Support</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f5f6fa;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .chat-container {
+      width: 100%;
+      max-width: 640px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chat-header .avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #e94560;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .chat-header h1 { font-size: 16px; font-weight: 600; }
+    .chat-header p  { font-size: 12px; color: #a0aec0; margin-top: 2px; }
+
+    .chat-messages {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 380px;
+      max-height: 480px;
+    }
+
+    .message {
+      display: flex;
+      gap: 10px;
+      max-width: 85%;
+    }
+
+    .message.user  { align-self: flex-end; flex-direction: row-reverse; }
+    .message.bot   { align-self: flex-start; }
+
+    .bubble {
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .message.user .bubble {
+      background: #1a1a2e;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.bot .bubble {
+      background: #f0f2f5;
+      color: #1a1a2e;
+      border-bottom-left-radius: 4px;
+    }
+
+    .message.bot .bubble.error { background: #fff0f0; color: #c0392b; }
+
+    .chat-input-area {
+      padding: 16px 24px;
+      border-top: 1px solid #edf2f7;
+      display: flex;
+      gap: 10px;
+    }
+
+    #user-input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 24px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #user-input:focus { border-color: #1a1a2e; }
+
+    #send-btn {
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      cursor: pointer;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    #send-btn:hover   { background: #c0392b; }
+    #send-btn:disabled { background: #a0aec0; cursor: not-allowed; }
+
+    .typing-indicator span {
+      display: inline-block;
+      width: 7px; height: 7px;
+      background: #a0aec0;
+      border-radius: 50%;
+      margin: 0 2px;
+      animation: bounce 1.2s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); }
+      40%           { transform: translateY(-6px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      <div class="avatar">💬</div>
+      <div>
+        <h1>Amenify Support</h1>
+        <p>Ask me anything about our services</p>
+      </div>
+    </div>
+
+    <div class="chat-messages" id="messages">
+      <div class="message bot">
+        <div class="bubble">
+          Hi there! I'm the Amenify support assistant. How can I help you today?
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <input
+        id="user-input"
+        type="text"
+        placeholder="Type your question…"
+        autocomplete="off"
+        maxlength="1000"
+      />
+      <button id="send-btn" aria-label="Send message">&#9658;</button>
+    </div>
+  </div>
+
+  <script>
+    const messagesEl = document.getElementById("messages");
+    const inputEl    = document.getElementById("user-input");
+    const sendBtn    = document.getElementById("send-btn");
+
+    function appendMessage(text, role, isError = false) {
+      const wrapper = document.createElement("div");
+      wrapper.className = `message ${role}`;
+      const bubble = document.createElement("div");
+      bubble.className = `bubble${isError ? " error" : ""}`;
+      bubble.textContent = text;
+      wrapper.appendChild(bubble);
+      messagesEl.appendChild(wrapper);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      return wrapper;
+    }
+
+    function showTyping() {
+      const wrapper = document.createElement("div");
+      wrapper.className = "message bot";
+      wrapper.id = "typing";
+      wrapper.innerHTML = `<div class="bubble typing-indicator">
+        <span></span><span></span><span></span>
+      </div>`;
+      messagesEl.appendChild(wrapper);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    function removeTyping() {
+      const el = document.getElementById("typing");
+      if (el) el.remove();
+    }
+
+    async function sendMessage() {
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      appendMessage(text, "user");
+      inputEl.value = "";
+      sendBtn.disabled = true;
+      showTyping();
+
+      try {
+        const res = await fetch("/support/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+
+        const data = await res.json();
+        removeTyping();
+
+        if (!res.ok) {
+          const errMsg = data.errors?.message?.[0] || "Something went wrong. Please try again.";
+          appendMessage(errMsg, "bot", true);
+        } else {
+          appendMessage(data.reply, "bot");
+        }
+      } catch {
+        removeTyping();
+        appendMessage("Network error. Please check your connection and try again.", "bot", true);
+      } finally {
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
+</body>
+</html>
