@@ -17,7 +17,17 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "change-me-in-production")
 
 DEBUG = os.environ.get("DEBUG", "False") == "True"
 
-ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+# ---------------------------------------------------------------------------
+# Allowed hosts
+# ---------------------------------------------------------------------------
+# Reads from ALLOWED_HOSTS env var (comma-separated).
+# Falls back to a safe default that covers:
+#   - local development
+#   - any *.onrender.com subdomain (Render hosting)
+# In production, always set ALLOWED_HOSTS explicitly in your env vars.
+
+_default_hosts = "localhost,127.0.0.1,.onrender.com"
+ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", _default_hosts).split(",")
 
 # ---------------------------------------------------------------------------
 # Application definition
@@ -94,10 +104,15 @@ REST_FRAMEWORK = {
 # ---------------------------------------------------------------------------
 # CORS
 # ---------------------------------------------------------------------------
+# Allow the Render domain by default so the UI works without extra config.
+# Override via CORS_ALLOWED_ORIGINS env var in production if needed.
 
-CORS_ALLOWED_ORIGINS = os.environ.get(
-    "CORS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
-).split(",")
+_default_cors = (
+    "http://localhost:3000,"
+    "http://127.0.0.1:3000,"
+    "https://amenify-ai-support-bot.onrender.com"
+)
+CORS_ALLOWED_ORIGINS = os.environ.get("CORS_ALLOWED_ORIGINS", _default_cors).split(",")
 
 # Must be a list or tuple — django-cors-headers validates this
 CORS_ALLOW_METHODS = ["POST", "OPTIONS", "GET"]
